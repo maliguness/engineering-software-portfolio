@@ -8,73 +8,33 @@
 
 > Shows people in Türkiye whether their savings really gained purchasing power. It separates nominal growth from inflation-adjusted (real) return, using official data sources and one canonical calculation engine.
 
-## Overview
+## Project Overview
 
-*Değer* means "value" in Turkish. In a high-inflation economy, a balance that grows in Turkish lira can still lose purchasing power. Değer answers one question: **"My money's number went up — did my purchasing power?"**
+*Değer* means "value" in Turkish. In a high-inflation economy, a balance that grows in Turkish lira can still lose purchasing power. Değer answers one question: **"My money's number went up. Did my purchasing power?"**
 
-The user picks an asset and a period. The app then shows these values side by side, each clearly labeled:
-- nominal return
-- cumulative inflation
-- real return
-- purchasing-power change
-
-Later milestones added:
-- multi-asset comparison
-- a personal portfolio view with price-level totals and a "protection score"
-- a personal-inflation view
-- scenarios
-- notifications.
-
-Değer is a **personal finance information tool, not investment advice**. It is in development and not published in an app store.
+The user picks an asset and a period. The app shows these values side by side, each labeled: nominal return, cumulative inflation, real return and purchasing-power change. It also offers a multi-asset comparison, a portfolio view with a Protection Score, and a personal-inflation estimate built from category price indices. Değer is an information tool, not investment advice.
 
 ## Problem & Motivation
 
-- People see nominal numbers (balance, investment value), but they rarely see the inflation-adjusted picture.
-- Doing the calculation correctly is subtle:
-  - official inflation data is monthly, while prices are daily
-  - weekends, holidays and missing observations matter
-  - mixing periods carelessly gives misleading results.
-- Showing a wrong number in a finance app is worse than showing none.
-
-## Solution
-
-- **One canonical calculation engine.** All financial formulas live in one package. The API, web and mobile apps import it and never re-implement a formula, and a test enforces "no client-side calculation" in the mobile app.
-- **Provider isolation.** Each data source has its own adapter that converts the provider's format into one normalized data model:
-  - Central Bank of the Republic of Türkiye (CBRT) exchange rates
-  - official CPI series via the CBRT EVDS service
-  - category price indices.
-
-  If a provider changes, only its adapter changes.
-- **Month-aligned real return.** Nominal return uses the exact selected range. Inflation and real return are computed for the month-aligned equivalent of that range, and the UI labels this clearly.
-- **Asset support matrix.** An asset becomes selectable only once its historical data source is verified. Data-layer support alone is not enough, so the app never shows a derived number as if it were measured.
-- **One-way dependencies:** sources → adapters → normalized data → engine → API → apps.
+People see nominal numbers but rarely the inflation-adjusted picture. The calculation is subtle: official inflation is monthly, prices are daily, and weekends, holidays and missing observations matter. A wrong number in a finance app is worse than none, so the app must be exact and clear about what it does not know.
 
 ## Key Features
 
-### Implemented
-- Single-asset analysis: TRY cash, USD/TRY, EUR/TRY. Nominal, inflation, real and purchasing-power results, each clearly labeled.
-- Multi-asset historical comparison.
-- Portfolio screen with price-level totals and a Protection Score (mobile and web).
-- Personal inflation view, scenarios, and restatement notifications when official data is revised.
-- "Understand" guide with a financial glossary and explanations of real return.
-- Accounts (sign-up and login) and settings.
-- Accessibility work: screens stay usable at large text sizes, and accessibility labels are tested.
-
-### In progress
-- Release gates for the v2 portfolio screens and the data-refresh flow.
-- Closed-beta operations and deployment runbooks (documented, not executed publicly).
-
-### Planned (not built)
-- Further assets in the product flow (e.g. gram gold), once their historical source is verified for the product.
+- Single-asset analysis for TRY cash, USD/TRY and EUR/TRY with nominal, inflation, real and purchasing-power results.
+- Multi-asset historical comparison and a portfolio with a Protection Score.
+- A personal-inflation view with category price changes.
+- An "Understand" guide with explainers and a glossary, and a data-sources screen.
+- Accounts: e-mail sign-up with a verification code, password reset, Sign in with Apple, in-app account deletion and data export.
+- Accessibility work: large text sizes and accessibility labels are tested.
 
 ## Technologies
 
 - **Language:** TypeScript across all packages
-- **Apps:** Expo / React Native with Expo Router (mobile; iOS is the only validated mobile target, and an Android release is not planned); Next.js and React (web)
-- **Backend:** server API package; Supabase client for authentication and persistence
-- **Testing:** Vitest (engine, adapters, persistence, web, API, contracts) and Jest (mobile), plus ESLint, type-checking, a secret scan and an Expo export check
-- **CI:** GitHub Actions, with pinned action versions, read-only permissions and no secrets in CI
-- **Structure:** a monorepo with packages `calculation-engine`, `data-adapters`, `persistence`, `api-contracts`, `server-api`, `web` and `mobile`
+- **Apps:** Expo / React Native with Expo Router (iOS); Next.js and React (web, maintained)
+- **Backend:** a server API package; Supabase for authentication and persistence
+- **Testing:** Vitest (engine, adapters, persistence, API, web, contracts), Jest (mobile), ESLint, type-checking, a secret scan
+- **CI/CD:** GitHub Actions with pinned action versions and read-only permissions
+- **Data:** CBRT exchange rates; official CPI series and category price indices via the CBRT EVDS service, with attribution shown in the app
 
 ## System Architecture
 
@@ -91,8 +51,9 @@ flowchart TB
   Engine["Calculation engine<br/>single source of all formulas"]
   Contracts["API contracts"]
   API["Server API"]
-  Web["Web app<br/>(Next.js)"]
-  Mobile["Mobile app<br/>(Expo)"]
+  Web["Web app<br/>(Next.js, maintained)"]
+  Mobile["Mobile app<br/>(Expo, main focus)"]
+  Account["Accounts<br/>(sign-up, Apple sign-in,<br/>deletion, export)"]
   Persist[("Persistence<br/>(Supabase)")]
   FX --> Adapters
   CPI --> Adapters
@@ -102,46 +63,44 @@ flowchart TB
   Contracts --> API
   API --> Web
   API --> Mobile
+  API --> Account
+  Account --> Persist
   API --> Persist
 ```
 
-Rule: dependencies only point downward. The engine knows nothing about providers or UI, and the apps display results without calculating.
+Dependencies only point downward: the engine knows nothing about providers or UI, and the apps display results without calculating. The code is a monorepo of seven packages (engine, adapters, persistence, contracts, server API, web, mobile).
 
 ## My Role & Contributions
 
-- Product definition: the core question, target user, honest labeling rules, and the asset support matrix.
-- Calculation specification: nominal vs. real vs. purchasing power, month alignment, and edge cases. The architecture rules (single engine, provider isolation, dependency direction) are written into the project specifications.
-- Milestone planning, manual simulator checks for visual and interaction quality, and acceptance of each phase.
+I defined the core question, the honest-labeling rules and the asset support matrix. I wrote the calculation specification (nominal vs. real vs. purchasing power, month alignment, edge cases) and the architecture rules, planned the milestones, checked the app manually in the simulator, and accepted each phase. I also decided to focus on mobile.
 
-**AI-assisted development:**
-- The TypeScript code and tests were written by AI coding agents under my specifications.
-- An independent AI reviewer checked the finance-critical changes.
-- See [AI-assisted development](../../docs/ai-assisted-development.md).
+**AI-assisted development.** The product decisions, requirements, specifications, acceptance gates and verification were mine. The TypeScript code and tests were written by AI coding agents (Claude Code) under my specifications, and an independent AI reviewer (OpenAI Codex, read-only) checked the finance-critical and security-critical changes. See [AI-assisted development](../../docs/ai-assisted-development.md).
 
-## Testing & Validation
+## Technical Highlights
 
-| Evidence | Scope | Result | Label |
-|---|---|---|---|
-| Full CI-mode validation, run locally | 16 steps: type-checks, ESLint, Vitest (engine, adapters, persistence, web, API, contracts), Jest (mobile), secret scan, Expo iOS export | **All 16 steps PASS** | **RE-RUN 2026-11-10**, latest commit |
-| GitHub Actions CI | Same validation on `main` | Last 5 runs successful, latest on the same commit | CI 2026-11-06 |
-| Test files | All packages | 141 files | STATIC |
+- **One canonical engine.** All financial formulas live in one package. The API, web and mobile apps import it and never re-implement a formula; a test enforces "no client-side calculation" in the mobile app.
+- **Provider isolation.** Each data source has an adapter that converts the provider's format into one normalized model, so a provider change touches only its adapter.
+- **Month-aligned real return.** Nominal return uses the exact selected range. Inflation and real return use the month-aligned equivalent, and the UI says so.
+- **Honest asset matrix.** An asset becomes selectable only after its historical source is verified, and a derived number is never shown as measured.
+- **Test results (10–11 Dec 2026):** engine 261, adapters 172, persistence 205, server API 649, web 527 and mobile 2,095 tests passed. Account deletion, data export, e-mail flows and Sign in with Apple were also checked on a staging environment with synthetic accounts.
 
-Honest note on today's run: the **first** local run on 2026-11-10 failed one of 1,563 mobile Jest tests. It was a render test that exceeded its 5-second timeout while the machine was busy with other builds, and the fail-fast runner then skipped the remaining steps. The same test file passed 23/23 when re-run on its own, and a second full run passed all 16 steps. This points to a timing-sensitive test, which is noted as a follow-up.
+**Known limitations**
+- Only TRY cash, USD/TRY and EUR/TRY are supported; further assets such as gram gold wait for a verified historical source.
+- iOS is the only validated mobile target. An Android release is not planned.
 
-## Current Development Status
+## Screenshots & Demonstrations
 
-**In development.**
-- Core analysis, comparison and portfolio features are implemented, and CI is green.
-- Release gates and beta operations are still open.
-- Not published in an app store.
+Screenshots of the iOS app before sign-in. Turkish-language interface; Debug build in the iPhone 17 simulator with synthetic data. The signed-in result screens (home, compare, portfolio score, personal inflation) are not shown here.
 
-## Screenshots / Visuals
+| | | |
+|---|---|---|
+| <img src="../../assets/projects/deger/screens/01-karsilama.png" alt="Welcome screen of the signed-out app: the Değer wordmark above a dial arc, the line asking whether your money's purchasing power is being preserved, and the Try Değer, Sign up free and Log in actions" width="100%"> | <img src="../../assets/projects/deger/screens/02-dene.png" alt="Try Değer form without sign-up: TL cash, USD/TRY and EUR/TRY selected, start and end date fields still empty, and a starting amount of 10,000 TL entered as an example input (nothing is calculated or saved)" width="100%"> | <img src="../../assets/projects/deger/screens/03-anlamak.png" alt="Understanding Değer index: short explainers on purchasing-power change, nominal versus real result, protection score, personal inflation estimate and comparison, followed by the start of a financial glossary" width="100%"> |
+| Welcome | Try form | Understanding Değer |
+| <img src="../../assets/projects/deger/screens/04-koruma-skoru.png" alt="Explainer for the Purchasing Power Protection Score: a 0 to 100 summary of how much purchasing power the recorded assets kept, with the statement that it is not a return and does not rank or predict" width="100%"> | <img src="../../assets/projects/deger/screens/05-kisisel-enflasyon.png" alt="Explainer for the personal inflation estimate: a weighted price-change estimate from your own weights and official category indices, stated clearly not to be official CPI" width="100%"> | <img src="../../assets/projects/deger/screens/06-veri-kaynaklari.png" alt="Data sources page: CPI from TÜİK via TCMB EVDS, personal inflation from category indices, FX from TCMB daily rates, and the statement that no number is invented when data is missing" width="100%"> |
+| Protection score explainer | Personal inflation explainer | Data sources |
 
-Real screenshots from a **Debug build in the iOS Simulator** (Turkish interface). These are the screens that work **without a backend**: welcome, the try form (not submitted) and the explainer guide. The result, portfolio and signed-in screens need the API and real market data, so they are **not shown**. The data flow is in the conceptual diagram above. Captured 2026-11-10.
+## Project Status & Links
 
-| | | | |
-|---|---|---|---|
-| <img src="../../assets/projects/deger/screens/01-welcome.png" alt="Signed-out welcome screen" width="100%"> | <img src="../../assets/projects/deger/screens/02-try-form.png" alt="Try form to compare assets over a period" width="100%"> | <img src="../../assets/projects/deger/screens/03-understand.png" alt="Explainer index with a no-investment-advice note" width="100%"> | <img src="../../assets/projects/deger/screens/04-guide-nominal-real.png" alt="Guide article on nominal versus real results" width="100%"> |
-| Welcome | Try form | Understand guide | Nominal vs. real |
+In development; a closed beta is planned. Core analysis, comparison, portfolio and account features are implemented and accepted on staging. Not published in an app store. The source code is private.
 
-<sub>Facts as of 2026-11-10. Evidence labels: RE-RUN, RECORDED, STATIC, CI. See [status legend](../../docs/status-legend.md). Değer provides information, not investment advice.</sub>
+<sub>Değer provides information, not investment advice.</sub>

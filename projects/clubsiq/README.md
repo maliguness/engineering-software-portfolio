@@ -6,86 +6,36 @@
 
 **Category:** Mobile Applications · **Platform:** iOS (SwiftUI) · **Period:** Oct 2026 – present · **Source code:** private
 
-> A native iOS app that calculates, stores, compares and plans player builds for the Clubs mode of a football video game. Every number comes from one deterministic, tested calculation engine.
+> A native iOS app that calculates, stores, compares and plans player builds for the Clubs mode of a football video game. All calculations run through one deterministic, tested engine; the underlying cost data comes from community research and is not verified in-game.
 
-## Overview
+## Project Overview
 
-ClubsIQ, developed internally as *Clubs Companion*, is an **independent, unofficial companion app** for the Clubs mode of EA SPORTS FC™ 27. It is not affiliated with, endorsed by or connected to Electronic Arts. It uses no game assets and does not connect to the game.
+ClubsIQ is an independent companion app for the Clubs mode of EA SPORTS FC™ 27. It has three parts, all built on the same Swift calculation engine:
 
-The app has three modules:
-- **Build Calculator:** edit a player build and see the attribute-point cost.
-- **Build Library:** saved builds, share codes and comparison.
-- **Build Advisor:** describe a goal in words and get a deterministic plan.
+- **Calculator:** choose an archetype and a level from 1 to 70, spend Archetype Points (AP), and add Mastery and AMP bonuses without changing the AP spent.
+- **Library:** save builds, share them as versioned codes or a card image, and compare two builds side by side.
+- **Advisor:** describe a goal in English or Turkish and get a deterministic plan that runs on the device.
 
-All three modules use the same Swift calculation engine.
-
-The app is **not published in the App Store yet**. Work is currently focused on release readiness: legal and privacy texts, an ad-consent design, and final QA.
+Version 1.0 is free, has no ads, needs no account and keeps all data on the device. The interface is available in English and Turkish.
 
 ## Problem & Motivation
 
-Players in Clubs mode spend a limited budget of attribute points across many attributes, archetypes and PlayStyles. Most of the data available about the costs comes from the community. It is incomplete and sometimes contradictory, and in-game menus do not make it easy to plan a build or compare two builds.
-
-I wanted an app that:
-- gives **exact, repeatable numbers** where the data is known
-- says clearly where data is **inferred or conflicting**, instead of hiding it
-- lets players **save, share and compare** builds offline, on device.
-
-## Solution
-
-- **One engine, many screens.** A separate Swift package owns all cost rules and calculations. The UI never calculates on its own.
-- **Versioned rulesets with evidence classes.** Each data point has a provenance class:
-  - *verified in game*
-  - *verified from an official text*
-  - *inferred*
-  - *from community research*
-
-  Research data can be used in production, but it is never labeled as game-verified. Conflicting data stays visibly marked as conflicting. For example, one archetype stays locked until its costs can be confirmed.
-- **Deterministic advisor.** Natural-language input is first parsed into a structured intent. The parser cannot produce numbers; all costs come from the engine. The advisor never fills in steps it cannot price, and it reports the remaining points separately. Using an on-device LLM was evaluated and deliberately **deferred** (documented in an ADR).
-- **Local-first library.** Builds are stored with SwiftData on the device. They can be shared through a compact, versioned share code or a share card image.
+Players spend a limited budget of points across many attributes, archetypes and PlayStyles. In-game menus make planning and comparing hard. I wanted repeatable calculations, builds that can be saved, shared and compared offline, and no guessed values where the data is not known.
 
 ## Key Features
 
-### Implemented
-- Build Calculator and Build Editor: attribute steppers, an AP budget gauge, height/weight input, and per-value data-source labels.
-- 10 of 11 field archetypes are selectable. One stays locked because the available cost data is conflicting.
-- PlayStyles, PlayStyle+ and AcceleRATE in the build model (build schema v3, with migration from earlier versions).
-- Build Library (SwiftData):
-  - save, edit and delete
-  - versioned share codes (import and export, with an import classification)
-  - side-by-side comparison
-  - share card image and Save to Photos
-- Build Advisor: free-text goal composer with example chips, a confirmation step, results, and handoff to the editor. Covers levels 1–55, default level 40.
-- English and Turkish localization; Dynamic Type and VoiceOver fixes from accessibility QA.
-- Release preparation:
-  - About and legal screens
-  - an "independent app" disclaimer
-  - a privacy manifest
-  - privacy policy pages (EN/TR)
-  - a final app icon.
-- Ad-supported model, **Debug-only prototype**:
-  - a consent and authorization policy (no ad request when consent is unknown, denied or in error)
-  - fixed adaptive banners with a safe-reveal behaviour
-  - a privacy-options and consent-recovery UI
-  - a build-time gate that prevents demo ad IDs from reaching a store build.
-
-### In progress
-- Final QA for the first release (device checks, remaining screenshot evidence, a clean full UI-test run).
-- Account, consent-platform and legal setup for the ad-supported release. The shipping gate for ads is **closed**.
-- Regional launch plan: Türkiye first; EU only after its legal requirements are resolved.
-
-### Planned (not built)
-- Goalkeeper archetypes (deferred to 1.1).
-- Height/weight effects on attributes. These stay a clearly labeled "community preview" until verified in game.
-- CI for the iOS project (proposal written, not enabled).
+- Calculator for 10 of 11 field archetypes, levels 1–70 (up to 1,869 AP), with a budget gauge, Skill Moves and Weak Foot.
+- PlayStyles, PlayStyle+, specializations and the AcceleRATE type, with a Mastery profile and manual AMPs.
+- Library with save, edit, delete, versioned share codes with import checks, comparison and a share card.
+- Advisor: free-text goals, a confirmation step, results and a handoff to the Calculator.
+- English and Turkish localization, light and dark appearance, Dynamic Type and VoiceOver support.
 
 ## Technologies
 
-- **Language & UI:** Swift, SwiftUI
-- **Persistence:** SwiftData (on-device)
-- **Engine:** local Swift package with four modules: Engine, BuildCode, Advisor, Intent
+- **Language & UI:** Swift, SwiftUI; **persistence:** SwiftData
+- **Engine:** a local Swift package with four modules (Engine, BuildCode, Advisor, Intent)
 - **Testing:** Swift Testing, XCTest / XCUITest, golden and determinism tests
-- **Project:** XcodeGen (`project.yml` as the single source); the String Catalog for EN/TR
-- **Third-party SDKs (Debug prototype only, not shipping yet):** Google Mobile Ads and Google User Messaging Platform
+- **Project tooling:** XcodeGen, String Catalog (EN/TR)
 
 ## System Architecture
 
@@ -94,18 +44,17 @@ I wanted an app that:
 ```mermaid
 flowchart LR
   subgraph App["iOS app (SwiftUI)"]
-    Calc["Calculator & Build Editor"]
+    Calc["Calculator & Mastery profile"]
     Lib["Build Library<br/>SwiftData"]
     Adv["Advisor flow"]
-    Ads["Ad consent & banner gate<br/>(Debug prototype)"]
   end
   subgraph Pkg["Calculation engine (Swift package)"]
-    Intent["Intent<br/>text → structured goal<br/>(cannot produce numbers)"]
+    Intent["Intent<br/>text to structured goal<br/>(cannot produce numbers)"]
     Advisor["Advisor<br/>deterministic planning"]
     Engine["Engine<br/>versioned rulesets & costs"]
     Code["BuildCode<br/>share codes & comparison"]
   end
-  Data[("Ruleset data<br/>with evidence classes")]
+  Data[("Ruleset data")]
   Calc --> Engine
   Lib --> Code
   Code --> Engine
@@ -115,53 +64,40 @@ flowchart LR
   Engine --> Data
 ```
 
-Design rules:
-- The UI only displays values the engine produced.
-- The Intent module has no dependency on the Engine, so it cannot make up costs.
-- Test-only launch flags exist only in Debug builds. Release builds cannot open the UI-test store.
+The UI only displays values the engine produced. The Intent module does not depend on the Engine, so text parsing cannot invent costs.
 
 ## My Role & Contributions
 
-- Product definition: scope per release, the evidence-class policy, and the decisions to lock conflicting data and to defer the LLM and goalkeepers.
-- Architecture: separating the engine from the app, versioned rulesets and build schemas, the share-code format, and the deterministic advisor boundaries. These are recorded in 10 Architecture Decision Records (ADRs).
-- Release planning: the privacy and legal approach, the ad-consent policy, and the regional launch strategy.
-- QA policy ("automation first"): I check the parts automation cannot cover by hand on device and simulator, and I sign off each milestone.
+I defined the product scope, the data policy and the release decisions, and I made the store declarations myself. On the technical side I designed the architecture: an engine separate from the app, versioned rulesets and build schemas, the share-code format and the advisor boundaries. I also accepted each milestone.
 
-**AI-assisted development:**
-- Most of the Swift code and tests were written by AI coding agents (Claude Code) under my plans, acceptance criteria and review.
-- An independent AI reviewer (OpenAI Codex) reviewed the milestones. One QA milestone was closed by my **explicit risk acceptance**, not by a reviewer pass; the missing evidence is listed in the project.
-- See [AI-assisted development](../../docs/ai-assisted-development.md).
+**AI-assisted development.** The product decisions, requirements, architecture choices, acceptance criteria and verification were mine. Most of the Swift code, tests and store metadata were written by AI coding agents (Claude Code) under my plans and review, and an independent AI reviewer (OpenAI Codex, read-only) reviewed the milestones. See [AI-assisted development](../../docs/ai-assisted-development.md).
 
-## Testing & Validation
+## Technical Highlights
 
-| Suite | Scope | Result | Evidence |
-|---|---|---|---|
-| Engine tests (Swift Testing) | Costs, rulesets, share codes, comparison, intent parsing, advisor; including a 100× byte-identical determinism check for every profile and level | **512 / 512 passed** | **RE-RUN 2026-11-10** |
-| App unit tests (Swift Testing / XCTest) | View models, persistence, localization, ad-consent policy, import/export | **333 / 333 passed** (iPhone 17 simulator, iOS 27, Debug) | **RE-RUN 2026-11-10** |
-| App UI tests (XCUITest) | 121 test declarations | **Not run for this portfolio**; no pass claim | STATIC |
+- **One engine, many screens.** All cost rules live in one package; the Calculator, Library and Advisor never calculate on their own.
+- **Deterministic advisor.** Text becomes a structured intent, and every cost then comes from the engine. Steps the engine cannot price are reported separately instead of being estimated.
+- **Local-first library.** Builds are stored with SwiftData and shared as versioned codes, with older builds migrated by schema.
+- **Test results (Nov 2026, before the final 1.0 features):** 512 of 512 engine tests passed, including a 100-run determinism check, and 333 of 333 app unit tests passed.
 
-Notes:
-- In the engine run, one test reports a *known issue* by design. It corrupts a cost step on purpose and checks that the golden assertion catches it (a negative control).
-- Static size: app ≈ 8.2k lines, engine ≈ 5.8k lines, test code ≈ 17.3k lines of Swift (STATIC, 2026-11-10).
-- Not verified: Release-build behaviour on device for the latest changes, and some in-game measurements needed to unlock the remaining archetype.
+**Known limitations**
+- Cost data comes from community research and is not verified in-game.
+- The Target archetype and goalkeepers are not available yet.
 
-## Current Development Status
+## Screenshots & Demonstrations
 
-**In development · release prep.**
-- Core modules are implemented and tested.
-- The app is **not in the App Store**. App Store setup, the ad SDK release, and final device QA are open gates, each needing a separate approval.
-
-## Screenshots / Visuals
-
-Real screenshots from a **Debug build in the iOS Simulator**, using an isolated test store and synthetic builds generated from the Advisor's built-in example prompts. No ads are shown, because the ad prototype was not enabled. Captured 2026-11-10.
+Screenshots of the current UI from a Debug build in the iOS Simulator, with synthetic builds and a synthetic Mastery profile. The last row shows the Turkish interface; its saved builds have Turkish names because the demo data does.
 
 | | | |
 |---|---|---|
-| <img src="../../assets/projects/clubsiq/screens/01-build-editor.png" alt="Build editor with the attribute-point gauge for a level-40 build" width="100%"> | <img src="../../assets/projects/clubsiq/screens/03-build-library.png" alt="Build library with three saved builds" width="100%"> | <img src="../../assets/projects/clubsiq/screens/04-compare.png" alt="Side-by-side comparison of two builds" width="100%"> |
-| Build editor with AP gauge | Build library | Build comparison |
-| <img src="../../assets/projects/clubsiq/screens/06-advisor-results.png" alt="Advisor results with data-source note" width="100%"> | <img src="../../assets/projects/clubsiq/screens/07-about-legal.png" alt="About screen with the independent-app disclaimer" width="100%"> | <img src="../../assets/projects/clubsiq/screens/08-advisor-results-tr.png" alt="Advisor results in Turkish" width="100%"> |
-| Advisor results | Independence disclaimer | Turkish interface |
+| <img src="../../assets/projects/clubsiq/screens/01-calculator-level70.png" alt="ClubsIQ Calculator with a Magician build at level 70: 1,819 of 1,869 Archetype Points left, spent, budget and level readouts, Skill Moves and Weak Foot steppers" width="100%"> | <img src="../../assets/projects/clubsiq/screens/02-attribute-detail.png" alt="Shooting attributes of a level 70 build with start values, AP cost per change, and Finishing shown as 83 because of a Mastery bonus of +4" width="100%"> | <img src="../../assets/projects/clubsiq/screens/03-playstyles-accelerate.png" alt="AcceleRATE shown as Controlled, with a PlayStyles card: 2 of 30 PlayStyles open, signature PlayStyle+ entries, per-category counts and a note that bonuses are not counted" width="100%"> |
+| Calculator, level 70 | Attribute detail with a Mastery bonus | AcceleRATE and PlayStyles |
+| <img src="../../assets/projects/clubsiq/screens/04-mastery-profile.png" alt="Mastery profile screen listing archetypes with None, 10, 30 and 55 level pickers; Finisher at 55 shows Composure +2 and Finishing +4, with a note that bonuses add to shown values only" width="100%"> | <img src="../../assets/projects/clubsiq/screens/05-advisor-composer.png" alt="Advisor composer with the text fast dribbling winger, example chips, a note that matching runs on the device, and a list of play styles to start from" width="100%"> | <img src="../../assets/projects/clubsiq/screens/06-advisor-results.png" alt="Advisor result: best match Spark, 961 of 962 AP, 10 archetypes can answer, play style Winger, an alternative with attribute changes such as Agility 75 to 88 and an Open in Calculator button" width="100%"> |
+| Mastery profile | Advisor input | Advisor results |
+| <img src="../../assets/projects/clubsiq/screens/07-library-tr.png" alt="Turkish Build Library with five saved builds, each showing archetype, level, AcceleRATE state, open PlayStyle count and AP left" width="100%"> | <img src="../../assets/projects/clubsiq/screens/08-compare-tr.png" alt="Turkish comparison sheet of two level 40 builds with per-attribute values and B minus A differences, shown as a sheet over the dimmed app" width="100%"> | <img src="../../assets/projects/clubsiq/screens/09-advisor-results-tr.png" alt="Turkish Advisor result: best match Finisher, 962 of 962 AP, 9 archetypes can answer, attribute increases with AP costs" width="100%"> |
+| Library (Turkish UI) | Compare (Turkish UI) | Advisor results (Turkish UI) |
 
-Notes: the Turkish attribute names in the last screenshot are not yet verified against the game. The About screen is cropped above its privacy section.
+## Project Status & Links
 
-<sub>Facts as of 2026-11-10. Evidence labels: RE-RUN, RECORDED, STATIC, CI. See [status legend](../../docs/status-legend.md). EA SPORTS FC is a trademark of Electronic Arts Inc.; ClubsIQ is an independent project.</sub>
+Submitted to App Store review on 2026-12-20; waiting for review, not yet available. The source code is private.
+
+<sub>ClubsIQ is an unofficial, independent project. It is not affiliated with, endorsed by or connected to Electronic Arts or its licensors, and it contains no game logos or imagery. EA SPORTS FC is a trademark of Electronic Arts Inc.</sub>

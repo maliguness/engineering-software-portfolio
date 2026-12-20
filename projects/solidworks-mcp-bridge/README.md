@@ -4,73 +4,35 @@
 
 <img src="../../assets/brand/status/research-prototype.svg" alt="Status: Research prototype" height="22">
 
-**Category:** AI & Engineering Automation · **Platform:** macOS host ↔ Windows 11 ARM VM · **Period:** Nov 2026 · **Source code:** private
+**Category:** AI & Engineering Automation · **Platform:** macOS host ↔ Windows 11 ARM VM · **Period:** Nov 2026 – present · **Status:** Research prototype · **Source code:** private
 
-> A safety layer that lets an AI coding agent on a Mac drive SOLIDWORKS inside a Windows virtual machine. A default-deny policy proxy checks every tool call, argument, file path and document before it can reach the CAD system.
+> A safety layer that lets an AI coding agent on a Mac work with a CAD application inside a Windows virtual machine. A default-deny policy proxy checks every tool call, argument, file path and document before it can reach the CAD system.
 
-## Overview
+## Project Overview
 
-SOLIDWORKS runs only on Windows. My development machine is an Apple-silicon Mac with a Windows 11 ARM virtual machine (Parallels), where SOLIDWORKS runs under x64 emulation.
+SOLIDWORKS runs only on Windows, and my machine is an Apple-silicon Mac with a Windows 11 ARM virtual machine. This project connects Claude Code on the Mac to an open-source SOLIDWORKS MCP server inside the VM and puts my own supervisor and policy proxy in between.
 
-This project connects Claude Code on the Mac to an **open-source SOLIDWORKS MCP server** (third-party) running inside the VM, and puts my own **policy proxy** in between. The goal was to find out whether an AI agent can create real, parametric CAD parts **without being able to touch anything else**: user documents, other open files, arbitrary paths, or macros.
-
-This is a **research prototype**, built under an academic (student) SOLIDWORKS licence. It is not affiliated with Dassault Systèmes.
+The research question: can an AI agent do parametric CAD work on real engineering tasks without being able to touch anything else, such as user documents, other open files, arbitrary paths or macros?
 
 ## Problem & Motivation
 
-An MCP server for CAD typically exposes dozens of powerful tools: open or save any file, run VBA macros, change dimensions in any open document. An AI agent that is given all of them could:
-- overwrite or close a user's unsaved work
-- write outside a test folder, including through path tricks such as `..`, UNC paths, symbolic links or hard links
-- run arbitrary macro code.
-
-Prompt instructions alone are not a safety boundary. I wanted the boundary **in the byte stream between the agent and the server**, enforced regardless of what the model decides to do.
-
-## Solution
-
-The work followed gated phases: **feasibility → G0 environment → G1 build → G2 live test → G3 transport → G4 process safety → G5 write policy → G6 acceptance**. Each phase has a written report, and I approved each one before the next began.
-
-- **Transport:**
-  - A Python supervisor on the Mac speaks MCP over stdio to Claude Code.
-  - It starts the Windows side through the virtualization CLI.
-  - If the VM is suspended, the supervisor resumes it.
-- **Process safety:**
-  - A C# launcher on Windows holds a single-instance lease lock and runs the server inside a Windows Job Object, so stray processes die with it.
-  - It detects a dead owner on the Mac side (by process ID plus start time), so a crashed session cannot leave a zombie server holding SOLIDWORKS.
-- **Policy proxy** (C#, in the launcher), default-deny:
-  - Only **21 allowlisted tools** are accepted (status, help, new/open/save/close document, sketch, extrude, dimension and model-info operations). Each tool has an allowlist of argument keys.
-  - Unknown tools, unknown keys, other JSON-RPC methods, batches, malformed JSON and duplicate pending request IDs are rejected.
-  - **Document ownership:** the agent can edit only documents it created in this session. Documents that were already open are "adopted" read-only, and the agent cannot activate them for editing.
-  - **PathGuard:** writes are allowed only inside a dedicated test folder. Relative paths, `..`, UNC paths, reparse points and hard links are rejected. Files not listed in the manifest cannot be opened.
-  - Bounded reads and bounded pending-request queues.
-  - An audit log of every allow and deny decision.
-  - A rejected call **never reaches the server**, so there is no CAD side effect.
-- **Profiles:** a read-only profile and a test-write profile share one SOLIDWORKS lock, with an explicit switch between them.
+A CAD MCP server typically exposes many powerful tools: open or save any file, run macros, change any open document. An agent given all of them could overwrite unsaved work, write outside a test folder through `..`, UNC paths or links, or run arbitrary code. Prompt instructions are not a safety boundary, so I enforce one in the byte stream between agent and server, whatever the model decides.
 
 ## Key Features
 
-### Implemented
-- End-to-end MCP connection from Claude Code (macOS) to SOLIDWORKS 2026 inside the VM.
-- Default-deny policy proxy with tool and argument allowlists, document ownership, a path guard and an audit log.
-- Process lifecycle safety: lease lock, Job Object, owner-liveness detection, and cleanup of the session's own documents only.
-- A live scenario through the bridge creates a fully parametric block part. It changes a dimension, rebuilds, verifies the volume, saves it, and reopens it to confirm the parameters persisted.
-- A natural-language test through Claude Code **CLI**. The agent chose the tool sequence itself and corrected its own path after a policy denial. The result was checked independently afterwards.
-
-### In progress
-- The same natural-language test through the Claude Code **desktop app** (not done yet).
-
-### Planned (not built)
-- Wider tool coverage (assemblies, mates, revolve). These tools are deliberately denied today.
-- Any non-academic use; the current licence does not allow it.
+- **Default-deny policy proxy:** only allowlisted tools and argument keys pass; unknown tools, unknown keys and malformed JSON are rejected before they reach the server.
+- **Document ownership:** the agent edits only documents it created in the current session. Documents that were already open are read-only.
+- **PathGuard and LoadGuard:** writes go only to new files in a dedicated test folder, and `..`, UNC paths and links are rejected. Load-time reference checks run in the server overlay.
+- **State locks:** after an uncertain or suspicious outcome (an uncertain save, suspect geometry, a suspect trim or low memory), later calls are refused until the situation is resolved.
+- **Process safety:** a single-instance lease and a Windows Job Object, so stray processes die with the launcher.
+- **Audit log** of every policy decision. A rejected call is never forwarded.
+- **Tool coverage:** an 81-tool frozen baseline spanning document lifecycle, sketching, part features, assemblies and mates, measurement, materials and properties, part-level static simulation, drawings and export. A 94-tool candidate build is in development.
 
 ## Technologies
 
-- **My components:** C# / .NET 10 (launcher, policy proxy, path guard, self-test); a Python supervisor and test harness (written with AI assistance); shell scripts for profile switching.
-- **Protocols:** Model Context Protocol (JSON-RPC over stdio), Windows COM automation (through the upstream server).
-- **Environment:** Parallels Desktop (Windows 11 ARM64), SOLIDWORKS 2026 under x64 emulation.
-
-**Third-party components:**
-- [`soheil-mp/solidworks-mcp`](https://github.com/soheil-mp/solidworks-mcp) (MIT): the MCP server that talks to SOLIDWORKS over COM. I built it from a pinned commit and did not modify it. Its 248 unit tests are the upstream project's tests; I only ran them as a build check.
-- Other open-source SOLIDWORKS MCP projects were reviewed during the feasibility study. They were not used.
+- **My components:** C# / .NET 10 (launcher, policy proxy, path guard, self-test); a Python supervisor and test harnesses; PowerShell build scripts.
+- **Environment:** MCP (JSON-RPC over stdio), Windows COM through the upstream server, Parallels Desktop, Windows 11 ARM64, SOLIDWORKS under x64 emulation.
+- **Third-party:** [`soheil-mp/solidworks-mcp`](https://github.com/soheil-mp/solidworks-mcp) (MIT) is the MCP server that talks to the CAD application over COM. I build it from a pinned upstream commit with my own server overlay, so the server in use is a modified build.
 
 ## System Architecture
 
@@ -83,69 +45,58 @@ flowchart LR
     Sup["Supervisor<br/>(Python)"]
   end
   subgraph VM["Windows 11 ARM VM"]
-    subgraph Launcher["Launcher (C#) — my code"]
+    subgraph Launcher["Launcher (C#), own component"]
       Lease["Lease lock<br/>Job Object"]
-      Policy["Policy proxy<br/>tool/arg allowlist · doc ownership"]
-      Guard["PathGuard<br/>test folder only"]
+      Policy["Policy: default-deny allowlist<br/>document ownership, PathGuard"]
+      Locks["State locks<br/>save, geometry, trim, resources"]
       Audit[("Audit log")]
     end
-    Server["solidworks-mcp<br/>(third-party, MIT)"]
-    SW["SOLIDWORKS<br/>(COM)"]
+    Server["Upstream MCP server<br/>(third-party, MIT) + overlay"]
+    CAD["CAD application<br/>(COM)"]
   end
-  Agent -- "MCP · stdio" --> Sup
-  Sup -- "VM exec channel" --> Lease
+  Agent -- "MCP, stdio" --> Sup
+  Sup -- "VM command channel" --> Lease
   Lease --> Policy
-  Policy --> Guard
-  Policy -. "deny: never forwarded" .-> Audit
-  Guard -- "allowed calls only" --> Server
-  Server --> SW
+  Policy --> Locks
+  Policy -. "every decision" .-> Audit
+  Locks -- "allowed calls only" --> Server
+  Server --> CAD
 ```
 
 ## My Role & Contributions
 
-- Feasibility study: compared candidate servers, platform constraints (ARM VM, x64 emulation, COM in an interactive session) and transport options.
-- Designed the security model: enforcement in the byte stream, default deny, document ownership, path rules and audit.
-- Defined and approved the phase gates. Each phase has a report with its open risks.
+- Feasibility study, security model (enforcement in the byte stream, default deny, ownership, path rules, audit) and the phase gates.
+- Decisions at every freeze and candidate: what to accept, which risk to accept and what stays closed.
+- I set the requirements, architecture and acceptance criteria. AI coding agents (Claude Code) wrote the supervisor, launcher, policy proxy and tests under my direction, and an independent AI reviewer (OpenAI Codex, read-only) reviewed the security-relevant changes. More in [AI-assisted development](../../docs/ai-assisted-development.md).
 
-**AI-assisted development:**
-- The supervisor, launcher, policy proxy, tests and reports were written by AI coding agents under my direction.
-- An independent AI reviewer (OpenAI Codex, read-only) reviewed the policy layer twice. Its findings were fixed and re-verified.
-- See [AI-assisted development](../../docs/ai-assisted-development.md).
+## Technical Highlights
 
-## Testing & Validation
+The baseline was frozen on 2026-11-26. The checks below do not need the CAD application; the self-test runs against a mock server.
 
-| Test | Scope | Result | Label |
-|---|---|---|---|
-| Protocol-level policy tests | Allow/deny rules, malformed input, ID handling, path cases | 78 pass / 0 fail / 1 skip | RECORDED 2026-11-07 |
-| Live denial tests against real SOLIDWORKS | Denied tools, cross-document edits, outside-folder / UNC / `..` / unlisted files | **33 / 33 pass** | RECORDED 2026-11-07 |
-| Live parametric scenario | Create a block, change length, rebuild, check volume 32 000 → 38 400 mm³, save, reopen | **25 / 25 pass** | RECORDED 2026-11-07 |
-| Independent review of the policy layer (2 rounds) | Correctness and security | PASS WITH ISSUES both rounds: no high or critical findings. All medium and low findings were fixed, but the last round of fixes has **not been re-reviewed** yet | RECORDED 2026-11-07 |
-| Upstream build check | Upstream unit tests (not my tests) | 248 / 248 | RECORDED 2026-11-07 |
+| Check | Result |
+|---|---|
+| Launcher self-test (policy, path rules, locks, malformed input) | 1878 pass / 0 fail / 4 skipped (Nov 2026) |
+| Offline test suite (policy, runner and harness code) | 1236 pass; 11 known historical failures, each classified with a reason (Nov 2026) |
+| Frozen-file integrity check | 286 files OK, two known legacy entries tracked separately (Dec 2026) |
 
-The denial tests were cross-checked three independent ways:
-- the server's own operation log showed only the allowed calls
-- the file hashes of existing parts were unchanged before and after
-- the SOLIDWORKS process ID and open-document list were identical before and after.
+## Real Usage Example: Verified CAD Automation
 
-These live tests need the VM and the licensed CAD software, so they were **not re-run** for this portfolio.
+The bridge was used inside my private agent workspace for two real mechanical tasks: a university design assignment and a team machine-design project. They are use cases of the bridge, not separate projects.
 
-## Current Development Status
+- **Approach:** a part is created through the bridge, saved and reopened, and its volume (and mass, where recorded) is compared with values calculated independently by hand or script. A fresh-context reviewer agent checks it, and I accept or reject each part.
+- **Who did what:** requirement, design and acceptance decisions were mine. In the team project the mechanical side was mine; software and electronics input came from other team members and is not claimed here. Agents prepared calculations and drove the modelling through the bridge. The final FEA studies of the assignment ran in the CAD GUI, not through the bridge.
 
-**Research prototype: accepted at G6.**
-- The safety model works against real SOLIDWORKS, with recorded evidence.
-- Open items and known limits, as recorded in the project:
-  - the desktop-app natural-language test is still pending
-  - the last review fixes have not been re-reviewed, and the shutdown time-out path has no automated test
-  - junctions and hard links were tested, but symbolic links were not tested directly
-  - after a hard disconnect, an orphaned server can remain until the next connection (accepted limit)
-  - the upstream server has broad file access of its own; the write protection covers only calls that pass through the launcher
-  - the status tool exposes the titles of open documents to the model provider.
-- Academic licence only.
+The surrounding agent workflow is described on the [AI Engineering Studio](../ai-engineering-studio/) page. No application screenshots are shown: the windows of the VM contain local file names.
 
-## Screenshots / Visuals
+## Project Status & Links
 
-No application screenshots are shown. The bridge runs against licensed CAD software inside a virtual machine, and its window contents include local file names, so it cannot be captured safely for public use.
+**Research prototype.** The 81-tool baseline is frozen. A 94-tool candidate build is in development and is not part of the baseline described above. The source is private, and no public release of the bridge is planned for now.
 
-The **conceptual architecture** diagram in [System Architecture](#system-architecture) shows the design. It is not a screenshot.
+**Known limitations:**
+- Assembly simulation is experimental and not in use: an intermittent solver failure has an unknown root cause.
+- PDF and DXF export cannot be cancelled. The per-job approval rule for exports is an instruction to the agent, not enforced by the launcher.
+- The launcher is the only trust boundary: anything talking to the upstream server directly bypasses every rule. A short race window between the final file-absence check and the save is known.
+- Fillet and trim problems are detected after the call, not prevented.
+- Designed for single-user, backed-up personal use, not for distribution.
 
-<sub>Facts as of 2026-11-10. Evidence labels: RE-RUN, RECORDED, STATIC, CI. See [status legend](../../docs/status-legend.md). SOLIDWORKS is a trademark of Dassault Systèmes; this project is independent.</sub>
+<sub>SOLIDWORKS is a trademark of Dassault Systèmes. This project is independent and not affiliated with it.</sub>

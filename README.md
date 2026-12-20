@@ -2,13 +2,12 @@
 
 # Engineering & Software Portfolio
 
-I'm **Mehmet Ali Güneş**, a Mechatronics Engineering student at Bahçeşehir University in Istanbul, Türkiye (B.Sc., expected graduation May 2027). This repository collects my engineering and software projects: native iOS/macOS apps, engineering and building automation, AI agent tooling built on the Model Context Protocol (MCP), 3D reconstruction pipelines, and game prototypes.
+I'm **Mehmet Ali Güneş**, a Mechatronics Engineering student at Bahçeşehir University in Istanbul, Türkiye (B.Sc., expected graduation May 2027). This repository collects my engineering and software projects: native iOS/macOS apps, engineering automation, AI agent tooling built on the Model Context Protocol (MCP), 3D reconstruction pipelines, and game prototypes.
 
-Most source code is private, either because it is ongoing product work or because it touches personal or client data. Each case study explains the problem, the architecture, my contributions, how the project was tested, and how far it has really progressed.
+Most source code is private, because it is ongoing product work or touches personal data. Each project page explains what the project does, how it is built, what I contributed, and where it stands today.
 
-**Reading guide**
-- Status labels are defined in [docs/status-legend.md](docs/status-legend.md). *Planned* features are never listed as *implemented*.
-- Test numbers carry an evidence label: **RE-RUN** (re-executed on the stated date), **RECORDED** (from the project's own dated report), **STATIC** (counted from code), or **CI** (GitHub Actions record).
+**Good to know**
+- Status labels are explained in [docs/status-legend.md](docs/status-legend.md). Planned features are never presented as finished.
 - I use **AI-assisted development**. [docs/ai-assisted-development.md](docs/ai-assisted-development.md) explains what I did myself and what AI agents did.
 - [docs/what-is-not-public.md](docs/what-is-not-public.md) lists what this repository leaves out, and why.
 
@@ -19,45 +18,40 @@ Most source code is private, either because it is ongoing product work or becaus
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="projects/clubsiq/"><img src="assets/projects/clubsiq/cover.svg" alt="ClubsIQ" width="100%"></a>
-<br><b><a href="projects/clubsiq/">ClubsIQ</a></b> · iOS<br>
-Native build calculator, build library and deterministic build advisor for the Clubs mode of a football video game. Unofficial companion app, not affiliated with the game's publisher.<br>
+<a href="projects/ai-engineering-studio/"><img src="assets/projects/ai-engineering-studio/cover.svg" alt="AI Engineering Studio" width="100%"></a>
+<br><b><a href="projects/ai-engineering-studio/">AI Engineering Studio</a></b> · Claude Code plugins<br>
+Open-source plugin marketplace for multidisciplinary engineering workflows: requirements, calculations, review gates and a bounded agent team. The published package is separate from the private agent setup I use on my own projects.<br>
 <img src="assets/brand/status/release-prep.svg" alt="Status: In development · release prep" height="22">
 </td>
-<td width="50%" valign="top">
-<a href="projects/personal-center/"><img src="assets/projects/personal-center/cover.svg" alt="Personal Center" width="100%"></a>
-<br><b><a href="projects/personal-center/">Personal Center</a></b> · macOS<br>
-Local-first personal system. All writes go through one audited command layer. A local MCP server lets AI assistants connect without a network listener.<br>
-<img src="assets/brand/status/in-development.svg" alt="Status: In development" height="22">
-</td>
-</tr>
-<tr>
 <td width="50%" valign="top">
 <a href="projects/solidworks-mcp-bridge/"><img src="assets/projects/solidworks-mcp-bridge/cover.svg" alt="SolidWorks MCP Bridge" width="100%"></a>
 <br><b><a href="projects/solidworks-mcp-bridge/">SolidWorks MCP Bridge</a></b> · macOS ↔ Windows VM<br>
 A default-deny policy proxy between an AI coding agent and CAD software. It checks tools, paths and documents before any call reaches the CAD system.<br>
 <img src="assets/brand/status/research-prototype.svg" alt="Status: Research prototype" height="22">
 </td>
-<td width="50%" valign="top">
-<a href="projects/bms-automation/"><img src="assets/projects/bms-automation/cover.svg" alt="BMS Automation System" width="100%"></a>
-<br><b><a href="projects/bms-automation/">BMS Automation System</a></b> · Web · Desktop<br>
-Turns building-management I/O point lists into router and I/O card distributions, BOMs and engineering checks. Includes a gated write-back to Excel and a DWG/DXF reader.<br>
-<img src="assets/brand/status/paused.svg" alt="Status: In development · paused" height="22">
-</td>
 </tr>
 <tr>
+<td width="50%" valign="top">
+<a href="projects/clubsiq/"><img src="assets/projects/clubsiq/cover.svg" alt="ClubsIQ" width="100%"></a>
+<br><b><a href="projects/clubsiq/">ClubsIQ</a></b> · iOS<br>
+Native build calculator, build library and deterministic build advisor for the Clubs mode of a football video game. Unofficial companion app, not affiliated with the game's publisher. Submitted to App Store review on 2026-12-20; not yet available.<br>
+<img src="assets/brand/status/release-prep.svg" alt="Status: In development · release prep" height="22">
+</td>
 <td width="50%" valign="top">
 <a href="projects/deger/"><img src="assets/projects/deger/cover.svg" alt="Değer" width="100%"></a>
 <br><b><a href="projects/deger/">Değer</a></b> · iOS · Web<br>
 Shows whether savings in Türkiye really gained purchasing power: nominal vs. inflation-adjusted returns from official data sources. Built on one canonical calculation engine.<br>
 <img src="assets/brand/status/in-development.svg" alt="Status: In development" height="22">
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
-<a href="projects/side-reconstruction/"><img src="assets/projects/side-reconstruction/cover.svg" alt="Side Reconstruction" width="100%"></a>
-<br><b><a href="projects/side-reconstruction/">Side Reconstruction</a></b> · Blender · RealityKit<br>
-Hypothetical 3D reconstruction of the Roman theatre at Side. Every mesh is traced to a source and carries an evidence class.<br>
-<img src="assets/brand/status/research-prototype.svg" alt="Status: Research prototype" height="22">
+<a href="projects/memory/"><img src="assets/projects/memory/cover.svg" alt="Memory" width="100%"></a>
+<br><b><a href="projects/memory/">Memory</a></b> · macOS<br>
+Native menu-bar memory monitor. It explains why a process is using memory and recommends what to close, but never closes anything without my confirmation.<br>
+<img src="assets/brand/status/in-development.svg" alt="Status: In development" height="22">
 </td>
+<td width="50%" valign="top"></td>
 </tr>
 </table>
 
@@ -68,22 +62,18 @@ Hypothetical 3D reconstruction of the Roman theatre at Side. Every mesh is trace
 ### AI & Automation
 | Project | Summary | Status | Main technologies |
 |---|---|---|---|
-| [Personal Center](projects/personal-center/) | Local-first macOS system with a local MCP server | In development | Swift, SwiftUI, SwiftData, MCP, n8n |
+| [AI Engineering Studio](projects/ai-engineering-studio/) | Open-source plugin marketplace for engineering workflows | In development · release prep | Claude Code plugins, Markdown |
 | [SolidWorks MCP Bridge](projects/solidworks-mcp-bridge/) | Policy-gated AI access to CAD | Research prototype | C# / .NET, MCP, Parallels, COM automation |
+| [Personal Center](projects/personal-center/) | Local-first macOS system with a local MCP server | In development | Swift, SwiftUI, SwiftData, MCP, n8n |
 | [Agent Status Bar](projects/agent-status-bar/) | Status bar for multi-agent Claude Code sessions | Prototype | TypeScript, Claude Code plugin API |
 | [Local AI Infrastructure & MCP Integrations](projects/local-ai-infrastructure/) | My local agent setup, MCP integrations and approval gates | In use · personal setup | MCP, Docker, n8n |
 
-### Engineering & Building Automation
-| Project | Summary | Status | Main technologies |
-|---|---|---|---|
-| [BMS Automation System](projects/bms-automation/) | I/O card distribution, BOM and checks for BMS | In development · paused | TypeScript, React, Electron, Excel |
-| [SolidWorks MCP Bridge](projects/solidworks-mcp-bridge/) | CAD automation with safety policy | Research prototype | C# / .NET, MCP |
-
-### Mobile Applications
+### Mobile & Native Applications
 | Project | Summary | Status | Main technologies |
 |---|---|---|---|
 | [ClubsIQ](projects/clubsiq/) | Build calculator, library and advisor (unofficial) | In development · release prep | Swift, SwiftUI, SwiftData, Swift Testing |
 | [Değer](projects/deger/) | Real return and purchasing power, for Türkiye | In development | TypeScript, Expo, Next.js, Supabase |
+| [Memory](projects/memory/) | Explainable memory monitor for the macOS menu bar | In development | Swift, AppKit, SwiftUI |
 
 ### 3D Engineering & Reconstruction
 | Project | Summary | Status | Main technologies |
@@ -107,9 +97,9 @@ Hypothetical 3D reconstruction of the Roman theatre at Side. Every mesh is trace
 
 ## How I work
 
-- **Plan before code.** Each project has milestone plans, written decisions and explicit acceptance gates. Risky steps (real data, signing, releases, publishing) need a separate approval.
-- **AI-assisted, human-directed.** I set requirements, architecture and acceptance criteria. AI coding agents implement much of the code. A separate AI reviewer (OpenAI Codex) reviews meaningful changes independently, and I accept or reject the result. Details: [docs/ai-assisted-development.md](docs/ai-assisted-development.md).
-- **Evidence over claims.** Tests, recorded evidence and "not verified" lists are part of every milestone. Unfinished work is labeled as unfinished.
+- **Plan before code.** Projects start from written requirements, architecture decisions and acceptance criteria.
+- **AI-assisted, human-directed.** I set requirements, architecture and acceptance criteria. AI coding agents implement much of the code, and an independent AI reviewer (OpenAI Codex) checks meaningful changes. I accept or reject the result.
+- **Evidence over claims.** Test results are reported with dates, and unfinished work is labeled as unfinished.
 
 ## Skills
 
